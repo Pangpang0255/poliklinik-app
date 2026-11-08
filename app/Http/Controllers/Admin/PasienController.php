@@ -53,25 +53,25 @@ class PasienController extends Controller
 
     public function update(Request $request, User $pasien)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'alamat' => 'required|string',
             'no_ktp' => 'required|string|max:16|unique:users,no_ktp,' . $pasien->id,
             'no_hp' => 'required|string|max:15',
             'email' => 'required|string|email|unique:users,email,' . $pasien->id,
-            'password' => 'required|string|min:6',
+            'password' => 'nullable|string|min:6',
         ]);
 
         $updateData = [
-            'nama' => $request->nama,
-            'alamat' => $request->alamat,
-            'no_ktp' => $request->no_ktp,
-            'no_hp' => $request->no_hp,
-            'email' => $request->email,
+            'nama' => $validated['nama'],
+            'alamat' => $validated['alamat'],
+            'no_ktp' => $validated['no_ktp'],
+            'no_hp' => $validated['no_hp'],
+            'email' => $validated['email'],
         ];
 
-        if ($request->filled('password')) {
-            $pasien->password = Hash::make($request->password);
+        if (!empty($validated['password'])) {
+            $updateData['password'] = Hash::make($validated['password']);
         }
 
         $pasien->update($updateData);

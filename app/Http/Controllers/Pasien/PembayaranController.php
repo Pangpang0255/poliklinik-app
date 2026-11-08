@@ -17,7 +17,7 @@ class PembayaranController extends Controller
             ->whereHas('daftarPoli', function ($q) {
                 $q->where('id_pasien', Auth::id());
             })
-            ->whereIn('status_pembayaran', ['belum_bayar', 'menunggu_verifikasi', 'terverifikasi'])
+            ->whereIn('status_pembayaran', ['belum_bayar', 'menunggu_verifikasi', 'terverifikasi', 'ditolak'])
             ->latest('tgl_periksa')
             ->get();
 
@@ -33,7 +33,7 @@ class PembayaranController extends Controller
             abort(403);
         }
 
-        if ($periksa->status_pembayaran !== 'belum_bayar') {
+        if (!in_array($periksa->status_pembayaran, ['belum_bayar', 'ditolak'], true)) {
             return back()->with('error', 'Pembayaran sudah dikirim atau sudah diverifikasi.');
         }
 

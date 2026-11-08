@@ -35,6 +35,7 @@
                         $statusConfig = [
                             'menunggu_verifikasi' => ['label' => 'Menunggu', 'class' => 'badge-warning'],
                             'terverifikasi'       => ['label' => 'Lunas',    'class' => 'badge-success'],
+                            'ditolak'             => ['label' => 'Ditolak',   'class' => 'badge-error'],
                         ];
                         $st = $statusConfig[$periksa->status_pembayaran] ?? ['label' => $periksa->status_pembayaran, 'class' => 'badge-ghost'];
                         $jadwal = optional($periksa->daftarPoli)->jadwalPeriksa;
@@ -84,6 +85,15 @@
                                     <i class="fas fa-check text-xs"></i> Konfirmasi
                                 </button>
                             </form>
+                            <form method="POST" action="{{ route('admin.verifikasi.tolak', $periksa->id) }}"
+                                onsubmit="return confirm('Tolak bukti pembayaran pasien ini?')">
+                                @csrf
+                                <button type="submit" class="btn btn-xs btn-error text-white gap-1 mt-1">
+                                    <i class="fas fa-times text-xs"></i> Tolak
+                                </button>
+                            </form>
+                            @elseif($periksa->status_pembayaran === 'ditolak')
+                            <span class="text-xs text-red-600 font-semibold"><i class="fas fa-circle-xmark mr-1"></i>Ditolak</span>
                             @else
                             <span class="text-xs text-green-600 font-semibold"><i class="fas fa-circle-check mr-1"></i>Terverifikasi</span>
                             @endif

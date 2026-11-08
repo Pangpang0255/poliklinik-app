@@ -93,13 +93,15 @@
                                     <span class="badge bg-amber-100 text-amber-700 border-none">Belum Bayar</span>
                                     @elseif($payment->status_pembayaran === 'menunggu_verifikasi')
                                     <span class="badge bg-blue-100 text-blue-700 border-none">Menunggu Verifikasi</span>
+                                    @elseif($payment->status_pembayaran === 'ditolak')
+                                    <span class="badge bg-red-100 text-red-700 border-none">Ditolak</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    @if($payment->status_pembayaran === 'belum_bayar')
+                                    @if(in_array($payment->status_pembayaran, ['belum_bayar', 'ditolak'], true))
                                     <a href="{{ route('pasien.pembayaran.index') }}" class="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-lg px-4 inline-flex items-center gap-1.5">
                                         <i class="fas fa-credit-card text-xs"></i>
-                                        Bayar Sekarang
+                                        {{ $payment->status_pembayaran === 'ditolak' ? 'Upload Ulang' : 'Bayar Sekarang' }}
                                     </a>
                                     @else
                                     <span class="text-xs text-slate-500">Menunggu verifikasi</span>

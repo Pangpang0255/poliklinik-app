@@ -33,6 +33,11 @@
                     'class' => 'bg-green-100 text-green-700 border-green-200',
                     'icon'  => 'fa-circle-check',
                 ],
+                'ditolak' => [
+                    'label' => 'Ditolak',
+                    'class' => 'bg-red-100 text-red-700 border-red-200',
+                    'icon'  => 'fa-circle-xmark',
+                ],
             ];
             $st = $statusConfig[$periksa->status_pembayaran] ?? ['label' => $periksa->status_pembayaran, 'class' => 'bg-slate-100 text-slate-600', 'icon' => 'fa-circle'];
             $jadwal = optional($periksa->daftarPoli)->jadwalPeriksa;
@@ -92,11 +97,15 @@
             </div>
 
             {{-- Upload / Status Section --}}
-            @if($periksa->status_pembayaran === 'belum_bayar')
+            @if(in_array($periksa->status_pembayaran, ['belum_bayar', 'ditolak'], true))
             <div class="border-t border-dashed border-slate-200 p-5 bg-slate-50/50">
                 <p class="text-sm font-semibold text-slate-700 mb-3">
-                    <i class="fas fa-upload mr-2 text-indigo-400"></i>Upload Bukti Pembayaran
+                    <i class="fas fa-upload mr-2 text-indigo-400"></i>
+                    {{ $periksa->status_pembayaran === 'ditolak' ? 'Upload Ulang Bukti Pembayaran' : 'Upload Bukti Pembayaran' }}
                 </p>
+                @if($periksa->status_pembayaran === 'ditolak')
+                <p class="text-xs text-red-600 mb-3">Bukti pembayaran sebelumnya ditolak. Silakan upload bukti yang sesuai.</p>
+                @endif
                 <form method="POST"
                     action="{{ route('pasien.pembayaran.upload', $periksa->id) }}"
                     enctype="multipart/form-data"

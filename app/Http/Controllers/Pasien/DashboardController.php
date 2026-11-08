@@ -94,7 +94,7 @@ class DashboardController extends Controller
             ->whereHas('daftarPoli', function ($query) {
                 $query->where('id_pasien', Auth::id());
             })
-            ->whereIn('status_pembayaran', ['belum_bayar', 'menunggu_verifikasi'])
+            ->whereIn('status_pembayaran', ['belum_bayar', 'menunggu_verifikasi', 'ditolak'])
             ->latest('tgl_periksa')
             ->get();
     }

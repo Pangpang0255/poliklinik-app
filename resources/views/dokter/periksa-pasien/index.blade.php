@@ -33,6 +33,8 @@
 								<span class="badge bg-amber-100 text-amber-700 border-none">Belum Bayar</span>
 								@elseif($latestPeriksa->status_pembayaran === 'menunggu_verifikasi')
 								<span class="badge bg-blue-100 text-blue-700 border-none">Menunggu Verifikasi</span>
+								@elseif($latestPeriksa->status_pembayaran === 'ditolak')
+								<span class="badge bg-red-100 text-red-700 border-none">Ditolak</span>
 								@else
 								<span class="badge bg-emerald-100 text-emerald-700 border-none">Terverifikasi</span>
 								@endif
@@ -44,6 +46,13 @@
 									@csrf
 									<button type="submit" class="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-none rounded-lg px-4">
 										Verifikasi Bayar
+									</button>
+								</form>
+								<form action="{{ route('periksa-pasien.reject-payment', $latestPeriksa->id) }}" method="POST" class="inline-block"
+									onsubmit="return confirm('Tolak bukti pembayaran pasien ini?')">
+									@csrf
+									<button type="submit" class="btn btn-sm bg-red-600 hover:bg-red-700 text-white border-none rounded-lg px-4">
+										Tolak Bayar
 									</button>
 								</form>
 								@endif

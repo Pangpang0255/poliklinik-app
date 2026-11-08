@@ -37,6 +37,7 @@ class RiwayatPasienExport implements FromCollection, WithHeadings, WithMapping, 
             'belum_bayar'        => 'Belum Bayar',
             'menunggu_verifikasi' => 'Menunggu Verifikasi',
             'terverifikasi'      => 'Lunas',
+            'ditolak'            => 'Ditolak',
         ];
 
         return [

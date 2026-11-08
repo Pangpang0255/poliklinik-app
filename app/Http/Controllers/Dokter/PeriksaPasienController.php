@@ -108,4 +108,35 @@ class PeriksaPasienController extends Controller
             ->back()
             ->with('success', 'Pembayaran pasien berhasil diverifikasi.');
     }
+
+    public function rejectPayment(Periksa $periksa)
+    {
+        $periksa->load('daftarPoli.jadwalPeriksa', 'daftarPoli.pasien');
+
+        $isOwnedByDoctor = $periksa->daftarPoli
+            && $periksa->daftarPoli->jadwalPeriksa
+            && (int) $periksa->daftarPoli->jadwalPeriksa->id_dokter === (int) Auth::id();
+
+        if (!$isOwnedByDoctor) {
+            abort(403);
+        }
+
+        if ($periksa->status_pembayaran !== 'menunggu_verifikasi') {
+            return redirect()->back()->with('error', 'Pembayaran tidak sedang menunggu verifikasi.');
+        }
+
+        $periksa->update(['status_pembayaran' => 'ditolak']);
+
+        $pasienId = optional($periksa->daftarPoli)->id_pasien;
+        if ($pasienId) {
+            AppNotification::create([
+                'user_id' => $pasienId,
+                'title' => 'Pembayaran Ditolak',
+                'message' => 'Bukti pembayaran untuk periksa #' . $periksa->id . ' ditolak oleh dokter. Silakan upload bukti pembayaran yang sesuai.',
+                'type' => 'payment_rejected',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Pembayaran pasien ditolak.');
+    }
 }

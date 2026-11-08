@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // Verifikasi Pembayaran
     Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('admin.verifikasi.index');
     Route::post('/verifikasi/{periksa}', [VerifikasiController::class, 'konfirmasi'])->name('admin.verifikasi.konfirmasi');
+    Route::post('/verifikasi/{periksa}/tolak', [VerifikasiController::class, 'tolak'])->name('admin.verifikasi.tolak');
 });
 
 
@@ -86,6 +87,8 @@ Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () 
 
     Route::post('/periksa-pasien/{periksa}/verify-payment', [PeriksaPasienController::class, 'verifyPayment'])
         ->name('periksa-pasien.verify-payment');
+    Route::post('/periksa-pasien/{periksa}/reject-payment', [PeriksaPasienController::class, 'rejectPayment'])
+        ->name('periksa-pasien.reject-payment');
 
     Route::get('/periksa-pasien/{id}', [PeriksaPasienController::class, 'create'])
         ->name('periksa-pasien.create');
