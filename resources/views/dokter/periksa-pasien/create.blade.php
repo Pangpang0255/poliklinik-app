@@ -99,14 +99,14 @@
 			const formatRupiah = (angka) => new Intl.NumberFormat('id-ID').format(angka || 0);
 
 			const updateState = () => {
-				const ids = Array.from(selectedObat.keys());
-				const total = Array.from(selectedObat.values()).reduce((sum, item) => sum + Number(item.harga), 0);
+				const items = Array.from(selectedObat, ([id, item]) => ({ id: Number(id), jumlah: item.jumlah }));
+				const total = Array.from(selectedObat.values()).reduce((sum, item) => sum + Number(item.harga) * item.jumlah, 0);
 
-				obatJson.value = JSON.stringify(ids);
+				obatJson.value = JSON.stringify(items);
 				biayaPeriksa.value = total;
 				totalHargaTampil.value = formatRupiah(total);
 
-				obatKosong.style.display = ids.length ? 'none' : 'block';
+				obatKosong.style.display = items.length ? 'none' : 'block';
 			};
 
 			const renderDaftar = () => {
@@ -118,11 +118,18 @@
 					row.innerHTML = `
 						<div>
 							<p class="text-sm font-semibold text-slate-700">${item.nama}</p>
-							<p class="text-xs text-slate-500">${item.kemasan} - Rp ${formatRupiah(item.harga)}</p>
+							<p class="text-xs text-slate-500">${item.kemasan} - Rp ${formatRupiah(item.harga)} / satuan</p>
 						</div>
-						<button type="button" class="btn btn-xs bg-red-100 hover:bg-red-200 text-red-600 border-none" data-id="${id}">
+						<div class="flex items-center gap-2">
+							<div class="join">
+								<button type="button" class="btn btn-sm join-item" data-action="decrease" data-id="${id}" aria-label="Kurangi jumlah">−</button>
+								<span class="join-item flex items-center px-3 border border-slate-200 text-sm font-semibold">${item.jumlah}</span>
+								<button type="button" class="btn btn-sm join-item" data-action="increase" data-id="${id}" aria-label="Tambah jumlah">+</button>
+							</div>
+							<button type="button" class="btn btn-xs bg-red-100 hover:bg-red-200 text-red-600 border-none" data-action="remove" data-id="${id}">
 							Hapus
 						</button>
+						</div>
 					`;
 					daftarObatTerpilih.appendChild(row);
 				});
@@ -143,6 +150,7 @@
 						nama: option.dataset.nama,
 						kemasan: option.dataset.kemasan,
 						harga: Number(option.dataset.harga),
+						jumlah: 1,
 					});
 					renderDaftar();
 				}
@@ -158,25 +166,34 @@
 			});
 
 			daftarObatTerpilih.addEventListener('click', (event) => {
-				const button = event.target.closest('button[data-id]');
+				const button = event.target.closest('button[data-action][data-id]');
 				if (!button) {
 					return;
 				}
 
-				selectedObat.delete(button.dataset.id);
+				const item = selectedObat.get(button.dataset.id);
+				if (button.dataset.action === 'remove') {
+					selectedObat.delete(button.dataset.id);
+				} else if (item && button.dataset.action === 'increase') {
+					item.jumlah += 1;
+				} else if (item && button.dataset.action === 'decrease') {
+					item.jumlah = Math.max(1, item.jumlah - 1);
+				}
 				renderDaftar();
 			});
 
 			try {
-				const oldIds = JSON.parse(obatJson.value || '[]');
-				if (Array.isArray(oldIds)) {
-					oldIds.forEach((id) => {
+				const oldItems = JSON.parse(obatJson.value || '[]');
+				if (Array.isArray(oldItems)) {
+					oldItems.forEach((oldItem) => {
+						const id = typeof oldItem === 'object' && oldItem !== null ? oldItem.id : oldItem;
 						const option = obatSelect.querySelector(`option[value="${id}"]`);
 						if (option) {
 							selectedObat.set(String(id), {
 								nama: option.dataset.nama,
 								kemasan: option.dataset.kemasan,
 								harga: Number(option.dataset.harga),
+								jumlah: Math.max(1, Number(oldItem?.jumlah) || 1),
 							});
 						}
 					});

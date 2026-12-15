@@ -80,7 +80,8 @@
                                 <th class="text-xs text-slate-500">No</th>
                                 <th class="text-xs text-slate-500">Nama Obat</th>
                                 <th class="text-xs text-slate-500">Kemasan</th>
-                                <th class="text-xs text-slate-500 text-right">Harga</th>
+                                <th class="text-xs text-slate-500 text-right">Jumlah</th>
+                                <th class="text-xs text-slate-500 text-right">Subtotal</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -89,7 +90,8 @@
                                 <td class="text-slate-500">{{ $i + 1 }}</td>
                                 <td class="font-medium text-slate-800">{{ optional($detail->obat)->nama_obat ?? '-' }}</td>
                                 <td class="text-slate-500">{{ optional($detail->obat)->kemasan ?? '-' }}</td>
-                                <td class="text-right text-slate-800">Rp {{ number_format(optional($detail->obat)->harga ?? 0, 0, ',', '.') }}</td>
+                                <td class="text-right text-slate-800">{{ $detail->jumlah }}</td>
+                                <td class="text-right text-slate-800">Rp {{ number_format((optional($detail->obat)->harga ?? 0) * $detail->jumlah, 0, ',', '.') }}</td>
                             </tr>
                             @endforeach
                         </tbody>

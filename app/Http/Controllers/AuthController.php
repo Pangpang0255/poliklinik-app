@@ -29,7 +29,11 @@ class AuthController extends Controller
             }
         }
 
-        return back()->withErrors(['email', 'Email atau password salah']);
+        $message = User::where('email', $credentials['email'] ?? null)->exists()
+            ? 'Password yang Anda masukkan salah.'
+            : 'Email tidak ditemukan.';
+
+        return back()->withErrors(['email' => $message])->withInput($request->only('email'));
     }
 
     public function showRegister()

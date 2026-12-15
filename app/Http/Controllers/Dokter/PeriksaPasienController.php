@@ -10,6 +10,9 @@ use App\Models\Obat;
 use App\Models\Periksa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class PeriksaPasienController extends Controller
 {
@@ -36,29 +39,58 @@ class PeriksaPasienController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'obat_json' => 'required',
+            'id_daftar_poli' => 'required|exists:daftar_poli,id',
+            'obat_json' => 'required|json',
             'catatan' => 'nullable|string',
-            'biaya_periksa' => 'required|integer',
+            'biaya_periksa' => 'required|integer|min:0',
         ]);
 
-        $obatIds = json_decode($request->obat_json, true);
+        $obatItems = json_decode($request->obat_json, true);
+        if (!is_array($obatItems)) {
+            throw ValidationException::withMessages(['obat_json' => 'Daftar obat tidak valid.']);
+        }
 
-        $periksa = Periksa::create([
-            'id_daftar_poli' => $request->id_daftar_poli,
-            'tgl_periksa' => now(),
-            'catatan' => $request->catatan,
-            'biaya_periksa' => $request->biaya_periksa + 150000,
-            'status_pembayaran' => 'belum_bayar',
-        ]);
+        $obatItems = array_map(function ($item) {
+            if (is_array($item)) {
+                return [
+                    'id' => $item['id'] ?? null,
+                    'jumlah' => $item['jumlah'] ?? null,
+                ];
+            }
 
-        if (is_array($obatIds)) {
-            foreach ($obatIds as $idObat) {
+            // Support submissions from the previous form format.
+            return ['id' => $item, 'jumlah' => 1];
+        }, $obatItems);
+
+        Validator::make(['obat' => $obatItems], [
+            'obat' => 'array',
+            'obat.*.id' => 'required|integer|distinct|exists:obat,id',
+            'obat.*.jumlah' => 'required|integer|min:1',
+        ])->validate();
+
+        $obatIds = array_column($obatItems, 'id');
+        $obatsById = Obat::whereIn('id', $obatIds)->get()->keyBy('id');
+        $totalObat = collect($obatItems)->sum(function ($item) use ($obatsById) {
+            return $obatsById->get($item['id'])->harga * $item['jumlah'];
+        });
+
+        DB::transaction(function () use ($request, $obatItems, $totalObat) {
+            $periksa = Periksa::create([
+                'id_daftar_poli' => $request->id_daftar_poli,
+                'tgl_periksa' => now(),
+                'catatan' => $request->catatan,
+                'biaya_periksa' => $totalObat + 150000,
+                'status_pembayaran' => 'belum_bayar',
+            ]);
+
+            foreach ($obatItems as $item) {
                 DetailPeriksa::create([
                     'id_periksa' => $periksa->id,
-                    'id_obat' => $idObat,
+                    'id_obat' => $item['id'],
+                    'jumlah' => $item['jumlah'],
                 ]);
             }
-        }
+        });
 
         return redirect()
             ->route('periksa-pasien.index')

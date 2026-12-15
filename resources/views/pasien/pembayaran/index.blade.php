@@ -72,7 +72,7 @@
                         @foreach($periksa->detailPeriksas as $detail)
                         <span class="inline-flex items-center gap-1 text-xs bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-lg">
                             <i class="fas fa-pills text-[10px] text-slate-400"></i>
-                            {{ optional($detail->obat)->nama_obat ?? '-' }}
+                            {{ optional($detail->obat)->nama_obat ?? '-' }} ({{ $detail->jumlah }})
                         </span>
                         @endforeach
                     </div>

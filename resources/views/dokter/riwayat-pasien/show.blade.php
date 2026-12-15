@@ -77,7 +77,8 @@
                             <tr>
                                 <th class="px-6 py-4">#</th>
                                 <th class="px-6 py-4">Nama Obat</th>
-                                <th class="px-6 py-4">Harga</th>
+                                <th class="px-6 py-4">Jumlah</th>
+                                <th class="px-6 py-4">Subtotal</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -85,7 +86,8 @@
                             <tr class="hover:bg-slate-50 transition">
                                 <td class="px-6 py-4 text-slate-500">{{ $index + 1 }}</td>
                                 <td class="px-6 py-4 font-semibold text-slate-800">{{ $detail->obat->nama_obat }}</td>
-                                <td class="px-6 py-4 text-slate-500">Rp {{ number_format($detail->obat->harga, 0, ',',
+                                <td class="px-6 py-4 text-slate-500">{{ $detail->jumlah }}</td>
+                                <td class="px-6 py-4 text-slate-500">Rp {{ number_format($detail->obat->harga * $detail->jumlah, 0, ',',
                                     '.') }}</td>
                             </tr>
                             @endforeach
