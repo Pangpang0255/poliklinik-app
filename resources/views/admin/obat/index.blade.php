@@ -12,6 +12,10 @@
                 <i class="fas fa-file-excel text-xs"></i>
                 Export Excel
             </a>
+            <a href="{{ route('admin.obat.export.pdf') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                <i class="fas fa-file-pdf text-xs"></i>
+                Export PDF
+            </a>
             <a href="{{ route('obat.create') }}" class="inline-flex items-center gap-2 px-5 py-2.5 
                       bg-primary hover:bg-primary/90 
                       text-white text-sm font-semibold 
@@ -34,6 +38,7 @@
                         <tr>
                             <th class="px-6 py-4">Nama Obat</th>
                             <th class="px-6 py-4">Kemasan</th>
+                            <th class="px-6 py-4">Stok</th>
                             <th class="px-6 py-4">Harga</th>
                             <th class="px-6 py-4 text-right">Aksi</th>
                         </tr>
@@ -53,6 +58,22 @@
                                              rounded-full bg-green-100 text-green-600">
                                     {{ $obat->kemasan ?? '-' }}
                                 </span>
+                            </td>
+
+                            <td class="px-6 py-4">
+                                @if ($obat->stok <= 0)
+                                <span class="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
+                                    Habis · {{ $obat->stok }} {{ $obat->kemasan ?? 'satuan' }}
+                                </span>
+                                @elseif ($obat->stok <= 10)
+                                <span class="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-700">
+                                    Menipis · {{ $obat->stok }} {{ $obat->kemasan ?? 'satuan' }}
+                                </span>
+                                @else
+                                <span class="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">
+                                    {{ $obat->stok }} {{ $obat->kemasan ?? 'satuan' }}
+                                </span>
+                                @endif
                             </td>
 
                             <td class="px-6 py-4 font-semibold text-slate-800">
@@ -92,7 +113,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center py-12 text-slate-400">
+                            <td colspan="5" class="text-center py-12 text-slate-400">
                                 <i class="fas fa-inbox text-3xl mb-3 block"></i>
                                 Belum ada data obat
                             </td>

@@ -1,10 +1,10 @@
-<x-layouts.app title="Ganti Password">
+<x-layouts.app title="Profil Saya">
 
-    <div class="max-w-xl mx-auto">
+    <div class="max-w-7xl mx-auto">
 
         <div class="mb-6">
-            <h1 class="text-2xl font-bold text-slate-800">Ganti Password</h1>
-            <p class="text-sm text-slate-500 mt-1">Perbarui kata sandi akun Anda</p>
+            <h1 class="text-2xl font-bold text-slate-800">Profil Saya</h1>
+            <p class="text-sm text-slate-500 mt-1">Informasi akun dan keamanan password Anda</p>
         </div>
 
         {{-- Success --}}
@@ -15,7 +15,28 @@
         </div>
         @endif
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold text-slate-800">Informasi Profil</h2>
+                    <p class="text-sm text-slate-500 mt-1">Data akun Anda saat ini.</p>
+                </div>
+
+                <dl class="divide-y divide-slate-100">
+                    @foreach ($profileFields as $field)
+                    <div class="py-3 first:pt-0 last:pb-0">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $field['label'] }}</dt>
+                        <dd class="mt-1 text-sm font-medium text-slate-800 wrap-break-word">{{ filled($field['value']) ? $field['value'] : '-' }}</dd>
+                    </div>
+                    @endforeach
+                </dl>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold text-slate-800">Ganti Password</h2>
+                    <p class="text-sm text-slate-500 mt-1">Perbarui kata sandi akun Anda.</p>
+                </div>
 
             <form method="POST" action="{{ route('profile.password.update') }}" class="space-y-5">
                 @csrf
@@ -110,6 +131,7 @@
                     </button>
                 </div>
             </form>
+            </section>
         </div>
     </div>
 

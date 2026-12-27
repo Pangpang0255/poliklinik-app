@@ -17,8 +17,8 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'password_lama'    => ['required', 'string'],
-            'password_baru'    => ['required', 'string', 'min:8', 'confirmed', 'different:password_lama'],
-            'password_baru_confirmation' => ['required', 'string'],
+            'password_baru'    => ['required', 'string', 'min:8', 'different:password_lama'],
+            'password_baru_confirmation' => ['required', 'string', 'same:password_baru'],
         ];
     }
 
@@ -28,7 +28,7 @@ class ChangePasswordRequest extends FormRequest
             'password_lama.required'    => 'Password lama wajib diisi.',
             'password_baru.required'    => 'Password baru wajib diisi.',
             'password_baru.min'         => 'Password baru minimal 8 karakter.',
-            'password_baru.confirmed'   => 'Konfirmasi password baru tidak cocok.',
+            'password_baru_confirmation.same' => 'Konfirmasi password baru tidak cocok.',
             'password_baru.different'   => 'Password baru tidak boleh sama dengan password lama.',
             'password_baru_confirmation.required' => 'Konfirmasi password baru wajib diisi.',
         ];

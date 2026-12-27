@@ -115,12 +115,11 @@ class ComprehensiveSystemTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.pasien.export'));
         $response->assertStatus(200);
 
-        // Dokter exports
-        $response = $this->actingAs($dokter)->get(route('dokter.jadwal.export'));
-        $response->assertStatus(200);
-
-        $response = $this->actingAs($dokter)->get(route('dokter.riwayat.export'));
-        $response->assertStatus(200);
+        // Dokter export endpoints are no longer available.
+        $this->actingAs($dokter)->get('/dokter/jadwal-periksa/export/excel')->assertNotFound();
+        $this->get('/dokter/jadwal-periksa/export/pdf')->assertNotFound();
+        $this->get('/dokter/riwayat-pasien/export/excel')->assertNotFound();
+        $this->get('/dokter/riwayat-pasien/export/pdf')->assertNotFound();
     }
 
     public function test_payment_upload_and_verification_flow()

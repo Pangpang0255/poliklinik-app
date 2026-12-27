@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Dokter;
 
-use App\Exports\JadwalExport;
 use App\Http\Controllers\Controller;
 use App\Models\JadwalPeriksa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Facades\Excel;
 
 class JadwalPeriksaController extends Controller
 {
@@ -71,10 +69,5 @@ class JadwalPeriksaController extends Controller
         return redirect()->route('jadwal-periksa.index')
             ->with('message', 'Berhasil Melakukan Hapus Data')
             ->with('type', 'success');
-    }
-
-    public function export()
-    {
-        return Excel::download(new JadwalExport(), 'jadwal-periksa.xlsx');
     }
 }

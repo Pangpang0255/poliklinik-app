@@ -27,8 +27,8 @@
 							<select id="obatSelect" class="select select-bordered w-full rounded-lg text-sm @error('obat_json') select-error @enderror">
 								<option value="">-- Pilih Obat --</option>
 								@foreach($obats as $obat)
-								<option value="{{ $obat->id }}" data-nama="{{ $obat->nama_obat }}" data-kemasan="{{ $obat->kemasan ?? '-' }}" data-harga="{{ $obat->harga }}">
-									{{ $obat->nama_obat }} ({{ $obat->kemasan ?? '-' }}) - Rp {{ number_format($obat->harga, 0, ',', '.') }}
+								<option value="{{ $obat->id }}" data-nama="{{ $obat->nama_obat }}" data-kemasan="{{ $obat->kemasan ?? '-' }}" data-harga="{{ $obat->harga }}" data-stok="{{ $obat->stok }}" @disabled($obat->stok <= 0)>
+									{{ $obat->nama_obat }} ({{ $obat->kemasan ?? '-' }}) - Rp {{ number_format($obat->harga, 0, ',', '.') }} · Stok: {{ $obat->stok }} {{ $obat->kemasan ?? 'satuan' }}{{ $obat->stok <= 0 ? ' (Habis)' : '' }}
 								</option>
 								@endforeach
 							</select>
@@ -36,6 +36,9 @@
 								Tambah
 							</button>
 						</div>
+						@if ($obats->isNotEmpty() && $obats->every(fn ($obat) => $obat->stok <= 0))
+						<p class="text-xs text-red-600 mt-1">Semua obat sedang habis. Hubungi admin untuk menambah stok.</p>
+						@endif
 						@error('obat_json')
 						<p class="text-xs text-red-500 mt-1">{{ $message }}</p>
 						@enderror
@@ -46,6 +49,7 @@
 						<div id="obatKosong" class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-sm text-slate-500">
 							Belum ada obat yang dipilih.
 						</div>
+						<div id="stokWarning" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert" aria-live="polite"></div>
 						<div id="daftarObatTerpilih" class="space-y-2"></div>
 					</div>
 
@@ -93,10 +97,13 @@
 			const obatJson = document.getElementById('obatJson');
 			const biayaPeriksa = document.getElementById('biayaPeriksa');
 			const totalHargaTampil = document.getElementById('totalHargaTampil');
+			const stokWarning = document.getElementById('stokWarning');
+			const stockEndpoint = @json(route('periksa-pasien.stock'));
 
 			const selectedObat = new Map();
 
 			const formatRupiah = (angka) => new Intl.NumberFormat('id-ID').format(angka || 0);
+			const satuanObat = (item) => item.kemasan && item.kemasan !== '-' ? item.kemasan : 'satuan';
 
 			const updateState = () => {
 				const items = Array.from(selectedObat, ([id, item]) => ({ id: Number(id), jumlah: item.jumlah }));
@@ -119,6 +126,7 @@
 						<div>
 							<p class="text-sm font-semibold text-slate-700">${item.nama}</p>
 							<p class="text-xs text-slate-500">${item.kemasan} - Rp ${formatRupiah(item.harga)} / satuan</p>
+							<p class="text-xs ${item.stok <= 10 ? 'text-amber-700' : 'text-emerald-700'}">Stok tersedia: ${item.stok} ${satuanObat(item)}${item.stok <= 10 ? ' · Stok menipis' : ''}</p>
 						</div>
 						<div class="flex items-center gap-2">
 							<div class="join">
@@ -137,6 +145,57 @@
 				updateState();
 			};
 
+			const refreshStok = async () => {
+				try {
+					const response = await fetch(stockEndpoint, {
+						headers: { 'Accept': 'application/json' },
+						cache: 'no-store',
+					});
+					if (!response.ok) {
+						return;
+					}
+
+					const stokTerkini = new Map((await response.json()).map((obat) => [Number(obat.id), Number(obat.stok)]));
+					let pesanPerubahan = '';
+
+					Array.from(obatSelect.options).forEach((option) => {
+						if (!option.value || !stokTerkini.has(Number(option.value))) {
+							return;
+						}
+
+						const stok = stokTerkini.get(Number(option.value));
+						const satuan = option.dataset.kemasan && option.dataset.kemasan !== '-' ? option.dataset.kemasan : 'satuan';
+						option.dataset.stok = String(stok);
+						option.disabled = stok <= 0;
+						option.textContent = `${option.dataset.nama} (${option.dataset.kemasan}) - Rp ${formatRupiah(option.dataset.harga)} · Stok: ${stok} ${satuan}${stok <= 0 ? ' (Habis)' : ''}`;
+					});
+
+					selectedObat.forEach((item, id) => {
+						const stok = stokTerkini.get(Number(id));
+						if (stok === undefined) {
+							return;
+						}
+
+						item.stok = stok;
+						if (stok <= 0) {
+							selectedObat.delete(id);
+							pesanPerubahan = `Stok ${item.nama} habis dan obat tersebut dihapus dari pilihan.`;
+						} else if (item.jumlah > stok) {
+							item.jumlah = stok;
+							pesanPerubahan = `Stok ${item.nama} berubah. Jumlah pilihan disesuaikan menjadi ${stok} ${satuanObat(item)}.`;
+						}
+					});
+
+					if (pesanPerubahan) {
+						stokWarning.textContent = pesanPerubahan;
+						stokWarning.classList.remove('hidden');
+					}
+					renderDaftar();
+				} catch (error) {
+					// The server still validates the latest stock when the prescription is saved.
+				}
+			};
+
 			const tambahObat = () => {
 				const option = obatSelect.options[obatSelect.selectedIndex];
 				const id = option.value;
@@ -146,12 +205,23 @@
 				}
 
 				if (!selectedObat.has(id)) {
+					const stok = Number(option.dataset.stok);
+					if (stok < 1) {
+						stokWarning.textContent = `Stok ${option.dataset.nama} sedang habis.`;
+						stokWarning.classList.remove('hidden');
+						obatSelect.value = '';
+						return;
+					}
+
 					selectedObat.set(id, {
 						nama: option.dataset.nama,
 						kemasan: option.dataset.kemasan,
 						harga: Number(option.dataset.harga),
+						stok,
 						jumlah: 1,
 					});
+					stokWarning.classList.add('hidden');
+					stokWarning.textContent = '';
 					renderDaftar();
 				}
 
@@ -175,10 +245,17 @@
 				if (button.dataset.action === 'remove') {
 					selectedObat.delete(button.dataset.id);
 				} else if (item && button.dataset.action === 'increase') {
+					if (item.jumlah >= item.stok) {
+						stokWarning.textContent = `Stok ${item.nama} hanya tersedia ${item.stok} ${satuanObat(item)}.`;
+						stokWarning.classList.remove('hidden');
+						return;
+					}
 					item.jumlah += 1;
 				} else if (item && button.dataset.action === 'decrease') {
 					item.jumlah = Math.max(1, item.jumlah - 1);
 				}
+				stokWarning.classList.add('hidden');
+				stokWarning.textContent = '';
 				renderDaftar();
 			});
 
@@ -188,12 +265,13 @@
 					oldItems.forEach((oldItem) => {
 						const id = typeof oldItem === 'object' && oldItem !== null ? oldItem.id : oldItem;
 						const option = obatSelect.querySelector(`option[value="${id}"]`);
-						if (option) {
+						if (option && Number(option.dataset.stok) > 0) {
 							selectedObat.set(String(id), {
 								nama: option.dataset.nama,
 								kemasan: option.dataset.kemasan,
 								harga: Number(option.dataset.harga),
-								jumlah: Math.max(1, Number(oldItem?.jumlah) || 1),
+								stok: Number(option.dataset.stok),
+								jumlah: Math.max(1, Math.min(Number(oldItem?.jumlah) || 1, Number(option.dataset.stok))),
 							});
 						}
 					});
@@ -203,6 +281,8 @@
 			}
 
 			renderDaftar();
+			refreshStok();
+			window.setInterval(refreshStok, 15000);
 		})();
 	</script>
 

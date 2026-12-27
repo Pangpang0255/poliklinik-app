@@ -17,7 +17,7 @@ class LoginAndPrescriptionQuantityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_distinguishes_unknown_email_from_wrong_password(): void
+    public function test_login_uses_one_generic_error_for_unknown_email_and_wrong_password(): void
     {
         User::factory()->create([
             'email' => 'known@example.com',
@@ -28,15 +28,32 @@ class LoginAndPrescriptionQuantityTest extends TestCase
             'email' => 'missing@example.com',
             'password' => 'any-password',
         ])->assertSessionHasErrors([
-            'email' => 'Email tidak ditemukan atau tidak terdaftar.',
+            'email' => 'Email atau password yang Anda masukkan salah.',
         ]);
 
         $this->post(route('login'), [
             'email' => 'known@example.com',
             'password' => 'incorrect-password',
         ])->assertSessionHasErrors([
-            'email' => 'Password yang Anda masukkan salah.',
+            'email' => 'Email atau password yang Anda masukkan salah.',
         ]);
+    }
+
+    public function test_password_confirmation_error_is_attached_to_confirmation_field(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('current-password'),
+        ]);
+
+        $this->actingAs($user)->from(route('profile.password'))->post(route('profile.password.update'), [
+            'password_lama' => 'current-password',
+            'password_baru' => 'new-password-123',
+            'password_baru_confirmation' => 'different-password-456',
+        ])->assertRedirect(route('profile.password'))
+            ->assertSessionHasErrors([
+                'password_baru_confirmation' => 'Konfirmasi password baru tidak cocok.',
+            ])
+            ->assertSessionDoesntHaveErrors('password_baru');
     }
 
     public function test_prescription_saves_independent_quantities_and_calculates_total(): void
@@ -66,11 +83,13 @@ class LoginAndPrescriptionQuantityTest extends TestCase
             'nama_obat' => 'Paracetamol',
             'kemasan' => 'Tablet',
             'harga' => 1000,
+            'stok' => 10,
         ]);
         $vitamin = Obat::create([
             'nama_obat' => 'Vitamin',
             'kemasan' => 'Tablet',
             'harga' => 2500,
+            'stok' => 10,
         ]);
 
         $this->actingAs($dokter)->post(route('periksa-pasien.store'), [
@@ -91,5 +110,7 @@ class LoginAndPrescriptionQuantityTest extends TestCase
         $this->assertSame(3, DetailPeriksa::where('id_periksa', $periksa->id)
             ->where('id_obat', $vitamin->id)
             ->value('jumlah'));
+        $this->assertDatabaseHas('obat', ['id' => $paracetamol->id, 'stok' => 8]);
+        $this->assertDatabaseHas('obat', ['id' => $vitamin->id, 'stok' => 7]);
     }
 }

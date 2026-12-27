@@ -38,7 +38,7 @@ class DataExportFormattingTest extends TestCase
             $this->assertSame('0012345678901234', $sheet->getCell('E2')->getValue());
             $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('E2')->getDataType());
             $this->assertSame('@', $sheet->getStyle('E2')->getNumberFormat()->getFormatCode());
-            $this->assertSame('A1:G2', $sheet->getAutoFilter()->getRange());
+            $this->assertSame('', $sheet->getAutoFilter()->getRange());
             $this->assertSame('A2', $sheet->getFreezePane());
             $this->assertGreaterThan(15, $sheet->getColumnDimension('E')->getWidth());
             $this->assertSame('FFFFFF', $sheet->getStyle('A1')->getFont()->getColor()->getRGB());
@@ -52,11 +52,13 @@ class DataExportFormattingTest extends TestCase
         Obat::create([
             'nama_obat' => 'Paracetamol',
             'kemasan' => 'Tablet',
+            'stok' => 60,
             'harga' => 23000,
         ]);
         Obat::create([
             'nama_obat' => 'Vitamin',
             'kemasan' => 'Kapsul',
+            'stok' => 25,
             'harga' => 12500,
         ]);
 
@@ -67,13 +69,18 @@ class DataExportFormattingTest extends TestCase
             $sheet = IOFactory::load($path)->getActiveSheet();
 
             $this->assertSame('Data Obat', $sheet->getTitle());
-            $this->assertSame(23000, $sheet->getCell('D2')->getValue());
+            $this->assertSame('Stok', $sheet->getCell('D1')->getValue());
+            $this->assertSame(60, $sheet->getCell('D2')->getValue());
             $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('D2')->getDataType());
-            $this->assertSame('"Rp" #,##0', $sheet->getStyle('D2')->getNumberFormat()->getFormatCode());
-            $this->assertSame('A1:D3', $sheet->getAutoFilter()->getRange());
+            $this->assertSame(23000, $sheet->getCell('E2')->getValue());
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('E2')->getDataType());
+            $this->assertSame('"Rp" #,##0', $sheet->getStyle('E2')->getNumberFormat()->getFormatCode());
+            $this->assertSame('', $sheet->getAutoFilter()->getRange());
             $this->assertSame('A2', $sheet->getFreezePane());
-            $this->assertGreaterThan(10, $sheet->getColumnDimension('D')->getWidth());
+            $this->assertGreaterThan(10, $sheet->getColumnDimension('E')->getWidth());
             $this->assertSame('Vitamin', $sheet->getCell('B3')->getValue());
+            $this->assertSame(25, $sheet->getCell('D3')->getValue());
+            $this->assertSame(12500, $sheet->getCell('E3')->getValue());
         } finally {
             @unlink($path);
         }
@@ -81,6 +88,7 @@ class DataExportFormattingTest extends TestCase
 
     public function test_doctor_export_preserves_phone_and_ktp_as_text_and_formats_the_table(): void
     {
+        $longAddress = str_repeat('Alamat klinik dengan deskripsi panjang dan lokasi jalan nomor 10, ', 2);
         $poli = Poli::create([
             'nama_poli' => 'Poli Umum',
             'keterangan' => 'Pelayanan umum',
@@ -92,7 +100,7 @@ class DataExportFormattingTest extends TestCase
             'id_poli' => $poli->id,
             'no_hp' => '081234567890',
             'no_ktp' => '0012345678901234',
-            'alamat' => 'Jalan Sehat Nomor 10',
+            'alamat' => $longAddress,
         ]);
 
         $path = tempnam(sys_get_temp_dir(), 'dokter-export-');
@@ -119,8 +127,10 @@ class DataExportFormattingTest extends TestCase
             $this->assertSame('Dokter Contoh', $sheet->getCell('B2')->getValue());
             $this->assertSame('dokter@example.com', $sheet->getCell('C2')->getValue());
             $this->assertSame('Poli Umum', $sheet->getCell('F2')->getValue());
-            $this->assertSame('Jalan Sehat Nomor 10', $sheet->getCell('G2')->getValue());
-            $this->assertSame('A1:G2', $sheet->getAutoFilter()->getRange());
+            $this->assertSame($longAddress, $sheet->getCell('G2')->getValue());
+            $this->assertLessThanOrEqual(42, $sheet->getColumnDimension('G')->getWidth());
+            $this->assertTrue($sheet->getStyle('G2')->getAlignment()->getWrapText());
+            $this->assertSame('', $sheet->getAutoFilter()->getRange());
             $this->assertSame('A2', $sheet->getFreezePane());
             $this->assertGreaterThan(15, $sheet->getColumnDimension('E')->getWidth());
             $this->assertSame(-1.0, $sheet->getRowDimension(2)->getRowHeight());
@@ -129,6 +139,20 @@ class DataExportFormattingTest extends TestCase
             $this->assertSame('thin', $sheet->getStyle('A1')->getBorders()->getTop()->getBorderStyle());
         } finally {
             @unlink($path);
+        }
+    }
+
+    public function test_pdf_export_routes_return_downloadable_pdf_reports(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach ([
+            'admin.dokter.export.pdf',
+            'admin.pasien.export.pdf',
+            'admin.obat.export.pdf',
+        ] as $routeName) {
+            $response = $this->actingAs($admin)->get(route($routeName));
+            $response->assertOk()->assertHeader('content-type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
         }
     }
 }

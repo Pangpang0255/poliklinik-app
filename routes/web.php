@@ -16,6 +16,7 @@ use App\Http\Controllers\Pasien\RiwayatController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportPdfController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -61,6 +62,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/dokter/export/excel', [DokterController::class, 'export'])->name('admin.dokter.export');
     Route::get('/pasien/export/excel', [PasienController::class, 'export'])->name('admin.pasien.export');
     Route::get('/obat/export/excel', [ObatController::class, 'export'])->name('admin.obat.export');
+    Route::get('/dokter/export/pdf', [ReportPdfController::class, 'dokter'])->name('admin.dokter.export.pdf');
+    Route::get('/pasien/export/pdf', [ReportPdfController::class, 'pasien'])->name('admin.pasien.export.pdf');
+    Route::get('/obat/export/pdf', [ReportPdfController::class, 'obat'])->name('admin.obat.export.pdf');
 
     // Verifikasi Pembayaran
     Route::get('/verifikasi', [VerifikasiController::class, 'index'])->name('admin.verifikasi.index');
@@ -82,6 +86,9 @@ Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () 
     Route::get('/periksa-pasien', [PeriksaPasienController::class, 'index'])
         ->name('periksa-pasien.index');
 
+    Route::get('/periksa-pasien/stok-obat', [PeriksaPasienController::class, 'stock'])
+        ->name('periksa-pasien.stock');
+
     Route::post('/periksa-pasien', [PeriksaPasienController::class, 'store'])
         ->name('periksa-pasien.store');
 
@@ -96,9 +103,6 @@ Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () 
     Route::get('/riwayat-pasien', [RiwayatPasienController::class, 'index'])->name('riwayat-pasien.index');
     Route::get('/riwayat-pasien/{id}', [RiwayatPasienController::class, 'show'])->name('riwayat-pasien.show');
 
-    // Export Excel
-    Route::get('/jadwal-periksa/export/excel', [JadwalPeriksaController::class, 'export'])->name('dokter.jadwal.export');
-    Route::get('/riwayat-pasien/export/excel', [RiwayatPasienController::class, 'export'])->name('dokter.riwayat.export');
 });
 
 

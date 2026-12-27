@@ -30,6 +30,13 @@ class PeriksaPasienController extends Controller
         return view('dokter.periksa-pasien.index', compact('daftarPasien'));
     }
 
+    public function stock()
+    {
+        return response()
+            ->json(Obat::query()->orderBy('id')->get(['id', 'stok']))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function create($id)
     {
         $obats = Obat::all();
@@ -69,12 +76,43 @@ class PeriksaPasienController extends Controller
         ])->validate();
 
         $obatIds = array_column($obatItems, 'id');
-        $obatsById = Obat::whereIn('id', $obatIds)->get()->keyBy('id');
-        $totalObat = collect($obatItems)->sum(function ($item) use ($obatsById) {
-            return $obatsById->get($item['id'])->harga * $item['jumlah'];
-        });
+        $obatItemsForStock = $obatItems;
+        usort($obatItemsForStock, fn (array $first, array $second): int => (int) $first['id'] <=> (int) $second['id']);
 
-        DB::transaction(function () use ($request, $obatItems, $totalObat) {
+        DB::transaction(function () use ($request, $obatItems, $obatItemsForStock, $obatIds) {
+            $obatsById = Obat::whereIn('id', $obatIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($obatsById->count() !== count(array_unique($obatIds))) {
+                throw ValidationException::withMessages([
+                    'obat_json' => 'Salah satu obat yang dipilih sudah tidak tersedia. Muat ulang halaman dan coba kembali.',
+                ]);
+            }
+
+            $totalObat = collect($obatItems)->sum(function ($item) use ($obatsById) {
+                return $obatsById->get($item['id'])->harga * $item['jumlah'];
+            });
+
+            foreach ($obatItemsForStock as $item) {
+                $obat = $obatsById->get($item['id']);
+                $jumlah = (int) $item['jumlah'];
+                $berhasilDikurangi = Obat::whereKey($obat->id)
+                    ->where('stok', '>=', $jumlah)
+                    ->decrement('stok', $jumlah);
+
+                if ($berhasilDikurangi !== 1) {
+                    $stokTersedia = (int) (Obat::whereKey($obat->id)->value('stok') ?? 0);
+                    $satuan = $obat->kemasan ?: 'satuan';
+
+                    throw ValidationException::withMessages([
+                        'obat_json' => "Stok {$obat->nama_obat} tidak mencukupi. Tersedia {$stokTersedia} {$satuan}.",
+                    ]);
+                }
+            }
+
             $periksa = Periksa::create([
                 'id_daftar_poli' => $request->id_daftar_poli,
                 'tgl_periksa' => now(),
